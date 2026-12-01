@@ -1,4 +1,4 @@
-<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.10s>
+<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.2s>
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
