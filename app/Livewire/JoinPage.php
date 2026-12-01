@@ -11,7 +11,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Join a class')]
+#[Title('Doe mee')]
 class JoinPage extends Component
 {
     #[Validate('required|string|max:40')]
@@ -30,7 +30,7 @@ class JoinPage extends Component
             ->first();
 
         if ($session === null) {
-            $this->addError('code', 'That code is not an open classroom.');
+            $this->addError('code', 'Die code hoort niet bij een open klas.');
 
             return;
         }

@@ -16,9 +16,17 @@ class PruneClassSessions extends Command
         $hours = max(1, (int) $this->option('hours'));
         $cutoff = now()->subHours($hours);
 
-        $count = ClassSession::query()
+        $sessions = ClassSession::query()
+            ->with('participants')
             ->where('created_at', '<', $cutoff)
-            ->delete();
+            ->get();
+
+        foreach ($sessions as $session) {
+            $session->participants->each->clearScreenshot();
+            $session->delete();
+        }
+
+        $count = $sessions->count();
 
         $this->info("Removed {$count} classroom ".($count === 1 ? 'session' : 'sessions').' older than '.$hours.' hours.');
 

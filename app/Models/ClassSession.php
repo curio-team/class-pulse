@@ -60,6 +60,8 @@ class ClassSession extends Model
 
     public function resetRoom(): void
     {
+        $this->participants()->get()->each->clearScreenshot();
+
         $this->participants()->update([
             'status' => ParticipantStatus::Working->value,
             'needs_help' => false,

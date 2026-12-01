@@ -11,7 +11,9 @@ use App\Models\ClassSession;
 use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -119,10 +121,14 @@ class ClassPulseTest extends TestCase
         $first = $session->addParticipant('Daan');
         $second = $session->addParticipant('Sophie');
 
+        Storage::fake('local');
+        Storage::disk('local')->put('screenshots/bug.png', 'image');
+
         $first->update([
             'status' => ParticipantStatus::Ready,
             'needs_help' => true,
             'help_requested_at' => now()->subMinutes(3),
+            'screenshot_path' => 'bug.png',
         ]);
         $second->update([
             'status' => ParticipantStatus::Stuck,
@@ -139,6 +145,35 @@ class ClassPulseTest extends TestCase
         $this->assertNull($first->help_requested_at);
         $this->assertSame(ParticipantStatus::Working, $second->refresh()->status);
         $this->assertFalse($second->needs_help);
+        $this->assertNull($first->screenshot_path);
+        Storage::disk('local')->assertMissing('screenshots/bug.png');
+    }
+
+    public function test_a_student_can_upload_one_screenshot_and_remove_it(): void
+    {
+        Storage::fake('local');
+
+        $session = $this->classroom();
+        $student = $session->addParticipant('Finn');
+
+        session()->put(Participant::sessionKey($session->join_code), $student->token);
+
+        Livewire::test(StudentRoom::class, ['code' => $session->join_code])
+            ->set('screenshot', UploadedFile::fake()->image('fout.png'))
+            ->assertHasNoErrors();
+
+        $path = $student->refresh()->screenshot_path;
+
+        $this->assertNotNull($path);
+        Storage::disk('local')->assertExists('screenshots/'.$path);
+        $this->get(route('screenshots.show', $path))->assertOk();
+
+        Livewire::test(StudentRoom::class, ['code' => $session->join_code])
+            ->call('clearScreenshot');
+
+        $this->assertNull($student->refresh()->screenshot_path);
+        Storage::disk('local')->assertMissing('screenshots/'.$path);
+        $this->get(route('screenshots.show', $path))->assertNotFound();
     }
 
     public function test_the_help_queue_is_oldest_first_and_resolve_clears_one_student(): void

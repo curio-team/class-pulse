@@ -6,11 +6,21 @@ use App\Enums\ParticipantStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
-#[Fillable(['class_session_id', 'name', 'token', 'status', 'needs_help', 'help_requested_at', 'last_seen_at'])]
+#[Fillable(['class_session_id', 'name', 'token', 'status', 'needs_help', 'help_requested_at', 'last_seen_at', 'screenshot_path'])]
 class Participant extends Model
 {
     public const OFFLINE_AFTER_SECONDS = 35;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Participant $participant): void {
+            $participant->removeScreenshotFile();
+        });
+    }
 
     protected function casts(): array
     {
@@ -53,7 +63,7 @@ class Participant extends Model
     public function helpWaitLabel(): string
     {
         if ($this->help_requested_at === null) {
-            return 'just now';
+            return 'zojuist';
         }
 
         $seconds = (int) abs($this->help_requested_at->diffInSeconds(now()));
@@ -61,9 +71,43 @@ class Participant extends Model
         $remainder = $seconds % 60;
 
         if ($minutes === 0) {
-            return $remainder.' sec';
+            return $remainder === 1 ? '1 seconde' : $remainder.' seconden';
         }
 
         return $minutes.' min '.$remainder.' sec';
+    }
+
+    public function screenshotUrl(): ?string
+    {
+        if ($this->screenshot_path === null) {
+            return null;
+        }
+
+        return route('screenshots.show', $this->screenshot_path);
+    }
+
+    public function storeScreenshot(UploadedFile $file): void
+    {
+        $this->removeScreenshotFile();
+
+        $name = Str::random(40).'.'.($file->guessExtension() ?: 'png');
+        $file->storeAs('screenshots', $name);
+
+        $this->forceFill(['screenshot_path' => $name])->save();
+    }
+
+    public function clearScreenshot(): void
+    {
+        $this->removeScreenshotFile();
+        $this->forceFill(['screenshot_path' => null])->save();
+    }
+
+    public function removeScreenshotFile(): void
+    {
+        if ($this->screenshot_path === null) {
+            return;
+        }
+
+        Storage::disk('local')->delete('screenshots/'.$this->screenshot_path);
     }
 }

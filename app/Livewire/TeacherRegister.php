@@ -10,7 +10,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Create a teacher account')]
+#[Title('Account maken')]
 class TeacherRegister extends Component
 {
     #[Validate('required|string|max:80')]

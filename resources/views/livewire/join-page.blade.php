@@ -1,16 +1,16 @@
 <div class="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-5 py-10">
     <div class="mb-8 flex items-center justify-between text-sm">
         <p class="text-lg font-semibold tracking-tight">ClassPulse</p>
-        <a href="{{ route('teacher.home') }}" class="text-[#5c564c] underline decoration-[#d6d0c4] underline-offset-4">I'm the teacher</a>
+        <a href="{{ route('teacher.home') }}" class="text-[#5c564c] underline decoration-[#d6d0c4] underline-offset-4">Ik ben de docent</a>
     </div>
 
     <div class="rounded-3xl bg-white p-6 shadow-[0_20px_50px_-30px_rgba(40,30,10,0.45)] sm:p-8">
-        <h1 class="text-3xl font-semibold tracking-tight">Join your class</h1>
-        <p class="mt-2 text-[#5c564c]">Type your name and the code on the board. It takes a few seconds.</p>
+        <h1 class="text-3xl font-semibold tracking-tight">Doe mee met de les</h1>
+        <p class="mt-2 text-[#5c564c]">Vul je naam en de code van het bord in. Het duurt een paar seconden.</p>
 
         <form wire:submit="join" class="mt-8 space-y-5">
             <label class="block">
-                <span class="text-sm font-medium">Your name</span>
+                <span class="text-sm font-medium">Je naam</span>
                 <input
                     wire:model="name"
                     type="text"
@@ -24,7 +24,7 @@
             </label>
 
             <label class="block">
-                <span class="text-sm font-medium">Class code</span>
+                <span class="text-sm font-medium">Klascode</span>
                 <input
                     wire:model="code"
                     type="text"
@@ -38,7 +38,7 @@
             </label>
 
             <button type="submit" class="w-full rounded-2xl bg-[#1c1915] px-4 py-3 text-lg font-medium text-white">
-                Join
+                Meedoen
             </button>
         </form>
     </div>

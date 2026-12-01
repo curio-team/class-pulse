@@ -14,7 +14,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Teacher dashboard')]
+#[Title('Docentenscherm')]
 class TeacherBoard extends Component
 {
     #[Locked]

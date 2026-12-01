@@ -10,7 +10,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Your classrooms')]
+#[Title('Jouw klassen')]
 class TeacherHome extends Component
 {
     #[Validate('required|string|max:80')]

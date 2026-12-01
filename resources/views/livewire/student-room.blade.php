@@ -9,12 +9,12 @@
 
     @if ($participant === null)
         <div class="rounded-3xl bg-white p-6 shadow-[0_20px_50px_-30px_rgba(40,30,10,0.45)] sm:p-8">
-            <h1 class="text-3xl font-semibold tracking-tight">What's your name?</h1>
-            <p class="mt-2 text-[#5c564c]">You'll land on the status buttons right after this.</p>
+            <h1 class="text-3xl font-semibold tracking-tight">Hoe heet je?</h1>
+            <p class="mt-2 text-[#5c564c]">Daarna kom je meteen bij de knoppen.</p>
 
             <form wire:submit="join" class="mt-8 space-y-5">
                 <label class="block">
-                    <span class="text-sm font-medium">Your name</span>
+                    <span class="text-sm font-medium">Je naam</span>
                     <input
                         wire:model="name"
                         type="text"
@@ -25,7 +25,7 @@
                     >
                     @error('name') <p class="mt-2 text-sm text-rose-700">{{ $message }}</p> @enderror
                 </label>
-                <button type="submit" class="w-full rounded-2xl bg-[#1c1915] px-4 py-3 text-lg font-medium text-white">Join</button>
+                <button type="submit" class="w-full rounded-2xl bg-[#1c1915] px-4 py-3 text-lg font-medium text-white">Meedoen</button>
             </form>
         </div>
     @else
@@ -41,17 +41,17 @@
             "
         >
             <span class="size-2.5 rounded-full" :class="online ? 'bg-emerald-500' : 'bg-stone-400'"></span>
-            <span x-text="online ? 'Connected' : 'Connecting'"></span>
+            <span x-text="online ? 'Verbonden' : 'Verbinden'"></span>
             <span class="text-[#8a8378]">· {{ $participant->name }}</span>
         </div>
 
-        <h1 class="text-3xl font-semibold tracking-tight">How are you doing?</h1>
+        <h1 class="text-3xl font-semibold tracking-tight">Hoe gaat het?</h1>
 
         <div class="mt-6 space-y-3">
             @foreach ([
-                'ready' => ['label' => "I'm ready", 'on' => 'bg-emerald-600 text-white ring-emerald-700', 'dot' => 'bg-emerald-600'],
-                'working' => ['label' => 'Still working', 'on' => 'bg-amber-500 text-amber-950 ring-amber-600', 'dot' => 'bg-amber-500'],
-                'stuck' => ['label' => "I'm stuck", 'on' => 'bg-rose-600 text-white ring-rose-700', 'dot' => 'bg-rose-600'],
+                'ready' => ['label' => 'Ik ben klaar', 'on' => 'bg-emerald-600 text-white ring-emerald-700', 'dot' => 'bg-emerald-600'],
+                'working' => ['label' => 'Ik ben bezig', 'on' => 'bg-amber-500 text-amber-950 ring-amber-600', 'dot' => 'bg-amber-500'],
+                'stuck' => ['label' => 'Ik kom er niet uit', 'on' => 'bg-rose-600 text-white ring-rose-700', 'dot' => 'bg-rose-600'],
             ] as $value => $option)
                 @php $selected = $participant->status->value === $value; @endphp
                 <button
@@ -69,7 +69,7 @@
                         {{ $option['label'] }}
                     </span>
                     <span class="text-sm font-normal {{ $selected ? 'opacity-80' : 'text-[#8a8378]' }}">
-                        {{ $selected ? 'Selected' : 'Tap to select' }}
+                        {{ $selected ? 'Gekozen' : 'Tik om te kiezen' }}
                     </span>
                 </button>
             @endforeach
@@ -87,15 +87,43 @@
             <span class="flex items-center justify-between text-xl font-medium">
                 <span class="flex items-center gap-3">
                     <span class="text-2xl leading-none">?</span>
-                    I have a question
+                    Ik heb een vraag
                 </span>
                 <span class="text-sm font-normal {{ $participant->needs_help ? 'opacity-80' : 'text-[#8a8378]' }}">
-                    {{ $participant->needs_help ? 'Teacher can see you' : 'Tap to ask' }}
+                    {{ $participant->needs_help ? 'De docent ziet je' : 'Tik om te vragen' }}
                 </span>
             </span>
             <span class="mt-2 block text-sm {{ $participant->needs_help ? 'text-white/75' : 'text-[#5c564c]' }}">
-                Let your teacher know you need some help. You can still be working.
+                Laat de docent weten dat je hulp nodig hebt. Je kunt nog steeds bezig zijn.
             </span>
         </button>
+
+        <div
+            class="mt-6 rounded-3xl bg-white p-5"
+            x-data
+            x-on:paste.window="
+                const image = [...($event.clipboardData?.items ?? [])].find((item) => item.type.startsWith('image/'));
+                if (! image) return;
+                const file = image.getAsFile();
+                if (! file) return;
+                $event.preventDefault();
+                $wire.upload('screenshot', file);
+            "
+        >
+            <h2 class="text-lg font-semibold">Screenshot</h2>
+            <p class="mt-1 text-sm text-[#5c564c]">Plak een schermafbeelding met Ctrl+V, of kies een bestand. Er is er één tegelijk. Een nieuwe vervangt de vorige.</p>
+
+            @if ($participant->screenshotUrl())
+                <img src="{{ $participant->screenshotUrl() }}" alt="Jouw screenshot" class="mt-4 max-h-48 w-full rounded-2xl object-contain bg-[#faf8f4]">
+                <button type="button" wire:click="clearScreenshot" class="mt-3 text-sm text-[#5c564c] underline decoration-[#d6d0c4] underline-offset-4">Screenshot verwijderen</button>
+            @endif
+
+            <label class="mt-4 block">
+                <span class="text-sm font-medium">Bestand kiezen</span>
+                <input wire:model="screenshot" type="file" accept="image/*" class="mt-2 block w-full text-sm text-[#5c564c] file:mr-3 file:rounded-full file:border-0 file:bg-[#f3efe6] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#1c1915]">
+            </label>
+            <p wire:loading wire:target="screenshot" class="mt-3 text-sm text-[#5c564c]">Bezig met uploaden…</p>
+            @error('screenshot') <p class="mt-2 text-sm text-rose-700">{{ $message }}</p> @enderror
+        </div>
     @endif
 </div>

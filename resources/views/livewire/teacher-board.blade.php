@@ -1,11 +1,11 @@
-<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.2s>
+<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.2s x-data="{ shot: window.classpulseShot ?? null }" x-effect="window.classpulseShot = shot" x-on:keydown.escape.window="shot = null">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
                 <a href="{{ route('teacher.home') }}" class="text-lg font-semibold tracking-tight">ClassPulse</a>
                 <span class="text-sm text-[#5c564c]">{{ $classSession->title }}</span>
             </div>
-            <p class="mt-4 text-sm uppercase tracking-[0.2em] text-[#8a8378]">Join code</p>
+            <p class="mt-4 text-sm uppercase tracking-[0.2em] text-[#8a8378]">Klascode</p>
             <p class="text-6xl font-semibold tracking-[0.18em]">{{ $classSession->join_code }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -15,26 +15,26 @@
                 x-on:click="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()"
                 class="rounded-full bg-white px-4 py-2 text-sm font-medium"
             >
-                Fullscreen
+                Volledig scherm
             </button>
             <button
                 type="button"
                 wire:click="resetRoom"
-                wire:confirm="Set everyone back to still working and clear questions?"
+                wire:confirm="Iedereen weer op bezig zetten en de vragen en screenshots wissen?"
                 class="rounded-full bg-[#1c1915] px-4 py-2 text-sm font-medium text-white"
             >
-                Reset classroom
+                Klas resetten
             </button>
-            <button type="button" wire:click="logout" class="rounded-full px-4 py-2 text-sm text-[#5c564c]">Log out</button>
+            <button type="button" wire:click="logout" class="rounded-full px-4 py-2 text-sm text-[#5c564c]">Uitloggen</button>
         </div>
     </div>
 
     <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ([
-            'ready' => ['label' => 'Ready', 'swatch' => 'bg-emerald-600'],
-            'working' => ['label' => 'Working', 'swatch' => 'bg-amber-500'],
-            'stuck' => ['label' => 'Stuck', 'swatch' => 'bg-rose-600'],
-            'questions' => ['label' => 'Questions', 'swatch' => 'bg-[#1c1915]'],
+            'ready' => ['label' => 'Klaar', 'swatch' => 'bg-emerald-600'],
+            'working' => ['label' => 'Bezig', 'swatch' => 'bg-amber-500'],
+            'stuck' => ['label' => 'Vast', 'swatch' => 'bg-rose-600'],
+            'questions' => ['label' => 'Vragen', 'swatch' => 'bg-[#1c1915]'],
         ] as $key => $stat)
             <div class="rounded-3xl bg-white px-4 py-4">
                 <div class="flex items-center gap-2 text-sm text-[#5c564c]">
@@ -47,16 +47,16 @@
     </div>
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-[#5c564c]">
-        <p>{{ $counts['connected'] }} {{ $counts['connected'] === 1 ? 'student' : 'students' }} connected · {{ $counts['percent'] }}% ready</p>
+        <p>{{ $counts['connected'] }} {{ $counts['connected'] === 1 ? 'leerling verbonden' : 'leerlingen verbonden' }} · {{ $counts['percent'] }}% klaar</p>
         @if ($counts['total'] > 0 && $counts['percent'] >= 80)
-            <p class="rounded-full bg-emerald-600 px-3 py-1 font-medium text-white">Most of the class is ready</p>
+            <p class="rounded-full bg-emerald-600 px-3 py-1 font-medium text-white">Het grootste deel van de klas is klaar</p>
         @endif
     </div>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
             @if ($participants->isEmpty())
-                <p class="rounded-3xl border border-dashed border-[#d6d0c4] px-5 py-16 text-center text-[#5c564c]">Waiting for the first student to join.</p>
+                <p class="rounded-3xl border border-dashed border-[#d6d0c4] px-5 py-16 text-center text-[#5c564c]">Wachten op de eerste leerling.</p>
             @else
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                     @foreach ($participants as $participant)
@@ -77,8 +77,19 @@
                             @endif
                             <p class="truncate pr-8 text-lg font-medium">{{ $participant->name }}</p>
                             <p class="mt-1 text-xs uppercase tracking-wider opacity-75">
-                                {{ $participant->isOffline() ? 'Away' : $participant->status->name }}
+                                {{ $participant->isOffline() ? 'Weg' : $participant->status->label() }}
                             </p>
+                            @if ($url = $participant->screenshotUrl())
+                                <button
+                                    type="button"
+                                    class="mt-3 block w-full overflow-hidden rounded-2xl bg-white/90"
+                                    data-shot="{{ $url }}"
+                                    x-on:click="shot = $el.dataset.shot"
+                                >
+                                    <img src="{{ $url }}" alt="Screenshot van {{ $participant->name }}" class="h-24 w-full object-cover">
+                                    <span class="block px-2 py-1 text-center text-xs font-medium text-[#1c1915]">Vergroten</span>
+                                </button>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -86,22 +97,31 @@
         </div>
 
         <aside class="h-fit rounded-3xl bg-white p-5">
-            <h2 class="text-lg font-semibold">Help queue</h2>
+            <h2 class="text-lg font-semibold">Hulprij</h2>
             @if ($helpQueue->isEmpty())
-                <p class="mt-4 text-sm text-[#5c564c]">No one is waiting.</p>
+                <p class="mt-4 text-sm text-[#5c564c]">Niemand wacht.</p>
             @else
                 <ol class="mt-4 space-y-3">
                     @foreach ($helpQueue as $entry)
                         <li class="flex items-center justify-between gap-3" wire:key="help-{{ $entry->id }}" data-queue="{{ $entry->id }}">
                             <div>
                                 <p class="font-medium">{{ $loop->iteration }}. {{ $entry->name }}</p>
-                                <p class="text-sm text-[#5c564c]">{{ $entry->helpWaitLabel() }}@if($entry->isOffline()) · away @endif</p>
+                                <p class="text-sm text-[#5c564c]">{{ $entry->helpWaitLabel() }}@if($entry->isOffline()) · weg @endif</p>
                             </div>
-                            <button type="button" wire:click="resolve({{ $entry->id }})" class="rounded-full bg-[#f3efe6] px-3 py-1 text-sm">Done</button>
+                            <button type="button" wire:click="resolve({{ $entry->id }})" class="rounded-full bg-[#f3efe6] px-3 py-1 text-sm">Opgelost</button>
                         </li>
                     @endforeach
                 </ol>
             @endif
         </aside>
+    </div>
+
+    <div
+        x-show="shot"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1915]/85 p-4 sm:p-8"
+        x-on:click="shot = null"
+    >
+        <img :src="shot" alt="" class="max-h-full max-w-full rounded-2xl object-contain" x-on:click.stop>
     </div>
 </div>

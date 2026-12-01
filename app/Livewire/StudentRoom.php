@@ -11,16 +11,21 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 #[Title('ClassPulse')]
 class StudentRoom extends Component
 {
+    use WithFileUploads;
     #[Locked]
     public string $code;
 
     #[Validate('required|string|max:40')]
     public string $name = '';
+
+    public ?TemporaryUploadedFile $screenshot = null;
 
     public function mount(string $code): void
     {
@@ -84,6 +89,25 @@ class StudentRoom extends Component
         }
 
         $participant->update(['last_seen_at' => now()]);
+        broadcast(new BoardUpdated($this->code));
+    }
+
+    public function updatedScreenshot(): void
+    {
+        $this->validate([
+            'screenshot' => ['required', 'image', 'max:5120'],
+        ]);
+
+        $this->participant()->storeScreenshot($this->screenshot);
+        $this->screenshot = null;
+
+        broadcast(new BoardUpdated($this->code));
+    }
+
+    public function clearScreenshot(): void
+    {
+        $this->participant()->clearScreenshot();
+
         broadcast(new BoardUpdated($this->code));
     }
 

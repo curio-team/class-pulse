@@ -9,7 +9,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Teacher login')]
+#[Title('Inloggen')]
 class TeacherLogin extends Component
 {
     #[Validate('required|email')]
@@ -23,7 +23,7 @@ class TeacherLogin extends Component
         $this->validate();
 
         if (! Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
-            $this->addError('email', 'Those details do not match a teacher account.');
+            $this->addError('email', 'Die gegevens horen niet bij een docentenaccount.');
 
             return;
         }
