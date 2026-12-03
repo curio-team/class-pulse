@@ -1,4 +1,4 @@
-<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.2s x-data="{ shot: window.classpulseShot ?? null }" x-effect="window.classpulseShot = shot" x-on:keydown.escape.window="shot = null">
+<div class="mx-auto min-h-screen w-full max-w-6xl px-5 py-6" wire:poll.2s x-data="{ shot: window.classpulseShot ?? null }" x-effect="window.classpulseShot = shot" x-on:keydown.escape.window="shot = null" x-on:screenshot-removed.window="shot = null">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
@@ -80,15 +80,19 @@
                                 {{ $participant->isOffline() ? 'Weg' : $participant->status->label() }}
                             </p>
                             @if ($url = $participant->screenshotUrl())
-                                <button
-                                    type="button"
-                                    class="mt-3 block w-full overflow-hidden rounded-2xl bg-white/90"
-                                    data-shot="{{ $url }}"
-                                    x-on:click="shot = $el.dataset.shot"
-                                >
-                                    <img src="{{ $url }}" alt="Screenshot van {{ $participant->name }}" class="h-24 w-full object-cover">
-                                    <span class="block px-2 py-1 text-center text-xs font-medium text-[#1c1915]">Vergroten</span>
-                                </button>
+                                <div class="mt-3 overflow-hidden rounded-2xl bg-white/90">
+                                    <button
+                                        type="button"
+                                        class="block w-full"
+                                        data-shot="{{ $url }}"
+                                        data-who="{{ $participant->id }}"
+                                        x-on:click="shot = { url: $el.dataset.shot, id: Number($el.dataset.who) }"
+                                    >
+                                        <img src="{{ $url }}" alt="Screenshot van {{ $participant->name }}" class="h-24 w-full object-cover">
+                                        <span class="block px-2 py-1 text-center text-xs font-medium text-[#1c1915]">Vergroten</span>
+                                    </button>
+                                    <button type="button" wire:click="removeScreenshot({{ $participant->id }})" wire:confirm="Deze screenshot verwijderen?" class="w-full border-t border-[#e4ddd0] px-2 py-1 text-center text-xs font-medium text-[#1c1915]">Verwijderen</button>
+                                </div>
                             @endif
                         </div>
                     @endforeach
@@ -122,6 +126,9 @@
         class="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1915]/85 p-4 sm:p-8"
         x-on:click="shot = null"
     >
-        <img :src="shot" alt="" class="max-h-full max-w-full rounded-2xl object-contain" x-on:click.stop>
+        <div class="flex max-h-full max-w-full flex-col items-center gap-3" x-on:click.stop>
+            <img :src="shot?.url" alt="" class="max-h-[80vh] max-w-full rounded-2xl object-contain">
+            <button type="button" class="rounded-full bg-white px-4 py-2 text-sm font-medium" x-on:click="$wire.removeScreenshot(shot.id); shot = null">Verwijderen</button>
+        </div>
     </div>
 </div>

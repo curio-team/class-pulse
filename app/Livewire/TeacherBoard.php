@@ -47,6 +47,15 @@ class TeacherBoard extends Component
         $this->notifyRoom();
     }
 
+    public function removeScreenshot(int $participantId): void
+    {
+        $participant = $this->classSession()->participants()->findOrFail($participantId);
+        $participant->clearScreenshot();
+        $this->dispatch('screenshot-removed');
+
+        $this->notifyRoom();
+    }
+
     public function resetRoom(): void
     {
         $this->classSession()->resetRoom();

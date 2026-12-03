@@ -203,6 +203,54 @@ class ClassPulseTest extends TestCase
         $this->assertTrue($newest->refresh()->needs_help);
     }
 
+    public function test_a_teacher_can_remove_one_students_screenshot(): void
+    {
+        Storage::fake('local');
+
+        $teacher = User::factory()->create();
+        $session = $this->classroom($teacher);
+        $keep = $session->addParticipant('Emma');
+        $drop = $session->addParticipant('Finn');
+
+        Storage::disk('local')->put('screenshots/keep.png', 'image');
+        Storage::disk('local')->put('screenshots/drop.png', 'image');
+        $keep->update(['screenshot_path' => 'keep.png']);
+        $drop->update(['screenshot_path' => 'drop.png']);
+
+        Livewire::actingAs($teacher)
+            ->test(TeacherBoard::class, ['code' => $session->join_code])
+            ->assertSee('Verwijderen', false)
+            ->call('removeScreenshot', $drop->id)
+            ->assertDontSee(route('screenshots.show', 'drop.png'), false)
+            ->assertSee(route('screenshots.show', 'keep.png'), false);
+
+        $this->assertNull($drop->refresh()->screenshot_path);
+        $this->assertSame('keep.png', $keep->refresh()->screenshot_path);
+        Storage::disk('local')->assertMissing('screenshots/drop.png');
+        Storage::disk('local')->assertExists('screenshots/keep.png');
+    }
+
+    public function test_a_teacher_cannot_remove_a_screenshot_from_another_classroom(): void
+    {
+        Storage::fake('local');
+
+        $teacher = User::factory()->create();
+        $session = $this->classroom($teacher);
+        $other = $this->classroom(User::factory()->create(), '9999');
+        $stranger = $other->addParticipant('Lisa');
+
+        Storage::disk('local')->put('screenshots/lisa.png', 'image');
+        $stranger->update(['screenshot_path' => 'lisa.png']);
+
+        Livewire::actingAs($teacher)
+            ->test(TeacherBoard::class, ['code' => $session->join_code])
+            ->call('removeScreenshot', $stranger->id)
+            ->assertNotFound();
+
+        $this->assertSame('lisa.png', $stranger->refresh()->screenshot_path);
+        Storage::disk('local')->assertExists('screenshots/lisa.png');
+    }
+
     public function test_a_teacher_cannot_resolve_a_student_from_another_classroom(): void
     {
         $teacher = User::factory()->create();
